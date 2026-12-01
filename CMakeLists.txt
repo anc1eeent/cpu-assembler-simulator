@@ -11,6 +11,7 @@ else()
 endif()
 
 add_executable(assemble src/assembler/main.cpp)
+add_executable(simulate src/simulator/main.cpp)
 
 # ---------------------------------------------------------------- tests
 # Run with: ctest --test-dir build -C Debug
@@ -55,3 +56,45 @@ add_test(NAME assembler.example.count5
         -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/examples/count5.mc
         -DOUTPUT=${ASM_TEST_OUTPUT}/examples/count5.mc
         -P ${ASM_TEST_SCRIPT})
+
+# ---------------------------------------------------------------- simulator tests
+set(SIM_TEST_SCRIPT ${CMAKE_SOURCE_DIR}/tests/run_simulator_test.cmake)
+set(SIM_TEST_OUTPUT ${CMAKE_BINARY_DIR}/test-output/simulator)
+
+# Valid programs: the machine code of every assembler test is executed and the final
+# state must equal tests/simulator/expected/<name>.final; each must run 200+ instructions
+foreach(source ${ASM_VALID_TESTS})
+    get_filename_component(name ${source} NAME_WE)
+    get_filename_component(dir ${source} DIRECTORY)
+    add_test(NAME simulator.valid.${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSIMULATOR=$<TARGET_FILE:simulate>
+            -DINPUT=${dir}/${name}.mc
+            -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/simulator/expected/${name}.final
+            -DMIN_INSTRUCTIONS=200
+            -DOUTPUT=${SIM_TEST_OUTPUT}/valid/${name}.txt
+            -P ${SIM_TEST_SCRIPT})
+endforeach()
+
+# Broken programs: tests/simulator/errors/<name>.mc must stop with the message from <name>.err
+file(GLOB SIM_ERROR_TESTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/simulator/errors/*.mc)
+foreach(source ${SIM_ERROR_TESTS})
+    get_filename_component(name ${source} NAME_WE)
+    get_filename_component(dir ${source} DIRECTORY)
+    add_test(NAME simulator.errors.${name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSIMULATOR=$<TARGET_FILE:simulate>
+            -DINPUT=${source}
+            -DERROR=${dir}/${name}.err
+            -DOUTPUT=${SIM_TEST_OUTPUT}/errors/${name}.txt
+            -P ${SIM_TEST_SCRIPT})
+endforeach()
+
+# Example program from the coursework guidelines
+add_test(NAME simulator.example.count5
+    COMMAND ${CMAKE_COMMAND}
+        -DSIMULATOR=$<TARGET_FILE:simulate>
+        -DINPUT=${CMAKE_SOURCE_DIR}/tests/examples/count5.mc
+        -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/simulator/expected/count5.final
+        -DOUTPUT=${SIM_TEST_OUTPUT}/examples/count5.txt
+        -P ${SIM_TEST_SCRIPT})
