@@ -28,7 +28,10 @@ The full encoding is defined in [`src/common/isa.h`](src/common/isa.h).
 ```
 src/common/      instruction set shared by the assembler and the simulator
 src/assembler/   two-pass assembler
+src/simulator/   behavioural simulator
 tests/assembler/ valid programs (.as + expected .mc) and broken programs (.as + expected .err)
+tests/simulator/ expected final states of the valid programs (.final)
+                 and broken machine code (.mc + expected .err)
 tests/examples/  example program from the coursework guidelines
 ```
 
@@ -37,10 +40,23 @@ tests/examples/  example program from the coursework guidelines
 ```powershell
 cmake -S . -B build
 cmake --build build
-.\build\Debug\assemble.exe tests\examples\count5.as out.mc
+.\build\Debug\assemble.exe tests\examples\count5.as count5.mc
+.\build\Debug\simulate.exe count5.mc > count5.txt
 ```
 
-On Linux or macOS the executable is `./build/assemble`.
+On Linux or macOS the executables are `./build/assemble` and `./build/simulate`.
+
+## Simulator
+
+`simulate <program.mc>` loads the machine code into memory from address 0 and runs it
+from `pc = 0` until `halt`. Before every instruction, and once more after `halt`, it prints
+the state of the machine: `pc`, the memory cells of the program, all 128 registers and
+the flags `CF`, `SF`, `ZF`. Values are printed as signed 56-bit numbers.
+
+The simulator stops with exit code 1 and a message on stderr on division by zero,
+an unknown opcode, an invalid instruction word, indirect addressing in an instruction
+that does not support it, a memory address or `pc` outside `0 .. 2^25 - 1`,
+or a line of the input file that is not a 56-bit number.
 
 ## Tests
 
@@ -48,6 +64,13 @@ On Linux or macOS the executable is `./build/assemble`.
 ctest --test-dir build -C Debug
 ```
 
-Every valid program must assemble into exactly the expected machine code.
+Assembler: every valid program must assemble into exactly the expected machine code.
 Every broken program must make the assembler exit with code 1, print the expected
 error message and create no output file.
+
+Simulator: the machine code of every valid program must execute at least 200 instructions,
+print the state before each of them and finish in exactly the expected final state.
+Every broken program must make the simulator exit with code 1 and print the expected error.
+
+The expected files were produced by a separate reference implementation, not by the
+programs under test.
