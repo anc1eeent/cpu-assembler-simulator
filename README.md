@@ -40,9 +40,11 @@ tests/examples/  example program from the coursework guidelines
 ```powershell
 cmake -S . -B build
 cmake --build build
-.\build\Debug\assemble.exe tests\examples\count5.as count5.mc
-.\build\Debug\simulate.exe count5.mc > count5.txt
+.\build\Debug\assemble.exe tests\examples\count5.as build\count5.mc
+.\build\Debug\simulate.exe build\count5.mc > build\count5.txt
 ```
+
+See [DEMO.md](DEMO.md) for a step-by-step demonstration.
 
 On Linux or macOS the executables are `./build/assemble` and `./build/simulate`.
 
