@@ -75,18 +75,34 @@ Expected:
   and `build\bad.mc` is not created;
 - simulator: `error: address 2: division by zero`, exit code `1`.
 
-## 5. All tests
+## 5. Multiplication program (part 3)
+
+```powershell
+.\build\Debug\assemble.exe programs\multiply.as build\multiply.mc
+.\build\Debug\simulate.exe build\multiply.mc > build\multiply.txt
+Select-String "total of" build\multiply.txt
+Select-String "reg\[ 1 \]" build\multiply.txt | Select-Object -Last 1
+```
+
+The program multiplies `mcand = 32766` by `mplier = 10383` with shifts and additions.
+It executes 133 instructions and finishes with `reg[ 1 ] 340209378`.
+
+To try other numbers, change the `.fill` values of `mcand` and `mplier`
+in `programs\multiply.as` (any numbers from 0 to 32767) and run the commands again.
+
+## 6. All tests
 
 ```powershell
 ctest --test-dir build -C Debug
 ```
 
-Expected: `100% tests passed, 0 tests failed out of 60`.
+Expected: `100% tests passed, 0 tests failed out of 67`.
 
 ## Suggested order
 
 1. Show `count5.as`, then `count5.mc`, then `count5.txt`.
 2. Explain the first instruction `lw 0 1 five`: how it is encoded and how
    `reg1` becomes `5` after it runs.
-3. Show an error being detected.
-4. Finish with the test run.
+3. Run the multiplication program and point at `reg1` in the final state.
+4. Show an error being detected.
+5. Finish with the test run.
