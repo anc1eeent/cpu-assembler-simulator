@@ -29,10 +29,12 @@ The full encoding is defined in [`src/common/isa.h`](src/common/isa.h).
 src/common/      instruction set shared by the assembler and the simulator
 src/assembler/   two-pass assembler
 src/simulator/   behavioural simulator
+programs/        multiplication program written in the assembly language of the CPU
 tests/assembler/ valid programs (.as + expected .mc) and broken programs (.as + expected .err)
 tests/simulator/ expected final states of the valid programs (.final)
                  and broken machine code (.mc + expected .err)
 tests/examples/  example program from the coursework guidelines
+tests/run_*.cmake scripts that run a single test case
 ```
 
 ## Build and run
@@ -58,6 +60,27 @@ an unknown opcode, an invalid instruction word, indirect addressing in an instru
 that does not support it, a memory address or `pc` outside `0 .. 2^25 - 1`,
 or a line of the input file that is not a 56-bit number.
 
+## Multiplication program
+
+`programs/multiply.as` multiplies two 15-bit positive numbers stored in the cells
+`mcand` and `mplier` and leaves the product in `reg1`. It uses the shift-and-add algorithm
+and only the instructions of the base instruction set (`lw`, `add`, `nand`, `beq`, `halt`):
+
+- the current bit of the multiplier is tested with `mplier & mask`, computed as two `nand`s;
+- if the bit is 1, the multiplicand is added to the product;
+- the multiplicand and the mask are shifted left by one bit with `add x x x`;
+- the loop runs 15 times, once for every bit of the multiplier.
+
+```powershell
+.\build\Debug\assemble.exe programs\multiply.as build\multiply.mc
+.\build\Debug\simulate.exe build\multiply.mc > build\multiply.txt
+Select-String "machine halted" build\multiply.txt -Context 0,1
+Select-String "reg\[ 1 \]" build\multiply.txt | Select-Object -Last 1
+```
+
+With the operands written in the program (32766 and 10383) it executes 133 instructions
+and finishes with `reg[ 1 ] 340209378`.
+
 ## Tests
 
 ```powershell
@@ -71,6 +94,10 @@ error message and create no output file.
 Simulator: the machine code of every valid program must execute at least 200 instructions,
 print the state before each of them and finish in exactly the expected final state.
 Every broken program must make the simulator exit with code 1 and print the expected error.
+
+Multiplication: `programs/multiply.as` is assembled and run with several pairs of operands
+(zero, one, the largest 15-bit numbers, alternating bit patterns), and `reg1` must hold
+their product.
 
 The expected files were produced by a separate reference implementation, not by the
 programs under test.
