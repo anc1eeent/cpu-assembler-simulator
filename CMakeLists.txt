@@ -98,3 +98,30 @@ add_test(NAME simulator.example.count5
         -DEXPECTED=${CMAKE_SOURCE_DIR}/tests/simulator/expected/count5.final
         -DOUTPUT=${SIM_TEST_OUTPUT}/examples/count5.txt
         -P ${SIM_TEST_SCRIPT})
+
+# ---------------------------------------------------------------- multiplication program
+# programs/multiply.as is run with different operands; reg1 must hold their product
+set(MUL_TEST_SCRIPT ${CMAKE_SOURCE_DIR}/tests/run_multiply_test.cmake)
+set(MUL_TEST_CASES
+    32766x10383     # operands written in the program
+    0x12345         # zero multiplicand
+    12345x0         # zero multiplier
+    1x1
+    32767x32767     # largest 15-bit operands
+    2x16384         # only the highest multiplier bit is set
+    21845x10922     # alternating bit patterns
+)
+foreach(case ${MUL_TEST_CASES})
+    string(REPLACE "x" ";" operands ${case})
+    list(GET operands 0 mcand)
+    list(GET operands 1 mplier)
+    add_test(NAME multiply.${case}
+        COMMAND ${CMAKE_COMMAND}
+            -DASSEMBLER=$<TARGET_FILE:assemble>
+            -DSIMULATOR=$<TARGET_FILE:simulate>
+            -DPROGRAM=${CMAKE_SOURCE_DIR}/programs/multiply.as
+            -DMCAND=${mcand}
+            -DMPLIER=${mplier}
+            -DWORKDIR=${CMAKE_BINARY_DIR}/test-output/multiply/${case}
+            -P ${MUL_TEST_SCRIPT})
+endforeach()
